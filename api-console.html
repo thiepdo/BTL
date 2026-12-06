@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Home · API Control Center</title>
+  <style>
+    :root {
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    .wrap {
+      max-width: 1180px;
+      margin: auto;
+      padding: 28px 20px 48px;
+    }
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      border: 1px solid #e0e6ef;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(16, 24, 39, 0.06);
+    }
+    .auth-card h1 {
+      font-size: 22px;
+      margin: 0 0 6px;
+    }
+    .auth-form {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .auth-field {
+      display: grid;
+      gap: 6px;
+    }
+    .auth-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d5dde9;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
+      color: #172033;
+      background: #fff;
+    }
+    .auth-field input:focus {
+      outline: 2px solid #cddcff;
+      border-color: #245eea;
+    }
+    .auth-error {
+      color: #dc3545;
+      font-size: 12px;
+      min-height: 16px;
+    }
+    header, .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header { margin-bottom: 20px; }
+    h1 { font-size: 26px; margin: 0 0 5px; }
+    h2 { font-size: 16px; margin: 0; }
+    .muted, .label { color: #68758a; font-size: 13px; }
+    .card {
+      background: white;
+      border: 1px solid #e0e6ef;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .grid { display: grid; gap: 14px; }
+    .status-grid {
+      grid-template-columns: repeat(3, 1fr);
+      margin: 14px 0;
+    }
+    .metrics-grid {
+      grid-template-columns: repeat(4, 1fr);
+      margin: 14px 0;
+    }
+    .main-grid, .lower-grid {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+      margin-top: 14px;
+    }
+    .value { font-size: 24px; font-weight: 700; margin: 5px 0; }
+    .status { display: flex; align-items: center; gap: 7px; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #9aa5b5;
+    }
+    .dot.ok { background: #16a36a; }
+    .dot.bad { background: #dc3545; }
+    .device {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #e4e9f1;
+      border-radius: 10px;
+      padding: 13px;
+      margin-top: 10px;
+    }
+    .device-actions, .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .device-actions button, button, .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .device-actions button:disabled, button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .on { background: #16a36a; color: white; }
+    .off { background: #eef1f6; color: #253149; }
+    .refresh, .quiet { background: #245eea; color: white; }
+    .quiet { background: #eef4ff; color: #245eea; }
+    .row { margin-bottom: 14px; }
+    .limit-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .limit-control select {
+      border: 1px solid #d5dde9;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: #172033;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .limit-control select:focus {
+      outline: 2px solid #cddcff;
+      border-color: #245eea;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      text-align: left;
+      padding: 9px 7px;
+      border-bottom: 1px solid #edf0f5;
+    }
+    .table-scroll { overflow: auto; max-height: 320px; }
+    .api-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .api-list code {
+      background: #f1f4f8;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .log {
+      font: 12px ui-monospace, Consolas, monospace;
+      background: #101827;
+      color: #dbeafe;
+      padding: 12px;
+      border-radius: 9px;
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow: auto;
+      margin-top: 12px;
+    }
+    .notice {
+      background: #eef4ff;
+      border: 1px solid #cddcff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      font-size: 12px;
+      color: #31456d;
+    }
+    #updated { font-size: 11px; color: #68758a; }
+    @media (max-width: 760px) {
+      .status-grid, .metrics-grid, .main-grid, .lower-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      header { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 480px) {
+      .status-grid, .metrics-grid, .main-grid, .lower-grid {
+        grid-template-columns: 1fr;
+      }
+      .row { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-wrap" id="auth-gate">
+    <div class="auth-card">
+      <h1>Smart Home · API Control Center</h1>
+      <div class="muted">Nhập mật khẩu trang API để xem dữ liệu và sử dụng các chức năng điều khiển.</div>
+      <form class="auth-form" id="auth-form">
+        <label class="auth-field">
+          <span class="label">Mật khẩu API</span>
+          <input type="password" id="auth-password" placeholder="Nhập mật khẩu..." autocomplete="current-password" required autofocus>
+        </label>
+        <div class="auth-error" id="auth-error" role="alert"></div>
+        <button class="refresh" type="submit" id="auth-submit">Mở khóa trang API</button>
+      </form>
+    </div>
+  </section>
+
+  <main class="wrap" id="console-app" hidden>
+    <header>
+      <div>
+        <h1>Smart Home · API Control Center</h1>
+        <div class="muted">Theo dõi cảm biến và điều khiển bốn đèn ESP8266.</div>
+      </div>
+      <div class="actions">
+        <span id="updated">Đang kết nối...</span>
+        <button class="refresh" id="refresh">Làm mới</button>
+        <button class="off" id="lock-btn" type="button">Khóa</button>
+      </div>
+    </header>
+
+    <section class="grid status-grid">
+      <article class="card">
+        <div class="label">ESP8266</div>
+        <div class="value status"><i class="dot" id="esp-dot"></i><span id="esp-state">Đang kiểm tra</span></div>
+        <div class="muted" id="last-seen">Chưa nhận dữ liệu</div>
+      </article>
+      <article class="card">
+        <div class="label">MQTT</div>
+        <div class="value status"><i class="dot" id="mqtt-dot"></i><span id="mqtt-state">Đang kiểm tra</span></div>
+        <div class="muted">Kết nối broker</div>
+      </article>
+      <article class="card">
+        <div class="label">MySQL</div>
+        <div class="value status"><i class="dot" id="db-dot"></i><span id="db-state">Đang kiểm tra</span></div>
+        <div class="muted">Trạng thái API</div>
+      </article>
+    </section>
+
+    <section class="grid main-grid">
+      <article class="card">
+        <div class="row">
+          <div>
+            <h2>Lần đo gần nhất</h2>
+            <div class="muted">DHT11, LDR và độ ẩm đất mô phỏng</div>
+          </div>
+          <button class="quiet" data-refresh>Đọc lại</button>
+        </div>
+        <div class="grid metrics-grid">
+          <div><div class="label">Nhiệt độ</div><div class="value"><span id="temp">--</span> °C</div></div>
+          <div><div class="label">Độ ẩm không khí</div><div class="value"><span id="hum">--</span> %</div></div>
+          <div><div class="label">Ánh sáng</div><div class="value"><span id="light">--</span> ADC</div></div>
+          <div><div class="label">Độ ẩm đất</div><div class="value"><span id="soil">--</span> %</div></div>
+        </div>
+        <div class="muted">Thời điểm: <span id="sample-time">--</span></div>
+      </article>
+
+      <article class="card">
+        <div class="row">
+          <div>
+            <h2>Điều khiển bốn đèn</h2>
+            <div class="muted">Lệnh được gửi qua MQTT</div>
+          </div>
+          <button class="quiet" data-refresh>Đọc trạng thái</button>
+        </div>
+        <div id="devices"></div>
+      </article>
+    </section>
+
+    <section class="grid lower-grid">
+      <article class="card">
+        <div class="row">
+          <div>
+            <h2>Dữ liệu cảm biến</h2>
+            <div class="muted" id="sensor-endpoint">GET /api/sensors?limit=10</div>
+          </div>
+          <label class="limit-control">
+            <span class="muted">Số lượng</span>
+            <select id="sensor-limit" aria-label="Số lần đo gần nhất">
+              <option value="5">5 lần đo gần nhất</option>
+              <option value="10" selected>10 lần đo gần nhất</option>
+              <option value="15">15 lần đo gần nhất</option>
+              <option value="20">20 lần đo gần nhất</option>
+              <option value="30">30 lần đo gần nhất</option>
+              <option value="50">50 lần đo gần nhất</option>
+              <option value="100">100 lần đo gần nhất</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Loại</th><th>Giá trị</th><th>Thời gian</th></tr></thead>
+            <tbody id="sensor-rows"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="row">
+          <div>
+            <h2>Lịch sử điều khiển</h2>
+            <div class="muted" id="history-endpoint">GET /api/history?limit=10</div>
+          </div>
+          <label class="limit-control">
+            <span class="muted">Số lượng</span>
+            <select id="history-limit" aria-label="Số lần bật tắt gần nhất">
+              <option value="5">5 lần gần nhất</option>
+              <option value="10" selected>10 lần gần nhất</option>
+              <option value="15">15 lần gần nhất</option>
+              <option value="20">20 lần gần nhất</option>
+              <option value="30">30 lần gần nhất</option>
+              <option value="50">50 lần gần nhất</option>
+              <option value="100">100 lần gần nhất</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Thiết bị</th><th>Hành động</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <div class="row">
+        <h2>API</h2>
+        <a class="quiet btn" id="openapi-link" href="/api/openapi.yaml" target="_blank" rel="noopener">OpenAPI YAML</a>
+      </div>
+      <div class="api-list">
+        <code>GET /api/health</code>
+        <code>GET /api/sensors/latest</code>
+        <code>GET /api/sensors</code>
+        <code>GET /api/history</code>
+        <code>GET /api/devices</code>
+        <code>POST /api/devices/{id}</code>
+        <code>POST /api/console/auth</code>
+      </div>
+      <pre class="log" id="log">Sẵn sàng.</pre>
+    </section>
+
+    <div class="notice">Nhiệt độ và độ ẩm không khí đo bằng DHT11, ánh sáng đo bằng LDR; độ ẩm đất được backend mô phỏng.</div>
+  </main>
+
+  <script>
+    const API = (window.location.port === '5500' || window.location.port === '5501')
+      ? `${window.location.protocol}//${window.location.hostname}:3000/api`
+      : '/api';
+    const AUTH_KEY = 'api_unlocked';
+    const SENSOR_LIMIT_KEY = 'api_console_sensor_limit';
+    const HISTORY_LIMIT_KEY = 'api_console_history_limit';
+
+    const authGate = document.getElementById('auth-gate');
+    const consoleApp = document.getElementById('console-app');
+    const authForm = document.getElementById('auth-form');
+    const authPassword = document.getElementById('auth-password');
+    const authError = document.getElementById('auth-error');
+    const authSubmit = document.getElementById('auth-submit');
+    const sensorLimitEl = document.getElementById('sensor-limit');
+    const historyLimitEl = document.getElementById('history-limit');
+    const sensorEndpointEl = document.getElementById('sensor-endpoint');
+    const historyEndpointEl = document.getElementById('history-endpoint');
+    const openapiLink = document.getElementById('openapi-link');
+    openapiLink.href = `${API}/openapi.yaml`;
+
+    let pollTimer = null;
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    function log(message) {
+      const el = document.getElementById('log');
+      el.textContent = `${new Date().toLocaleTimeString()}  ${message}\n` + el.textContent;
+    }
+
+    async function get(path) {
+      const r = await fetch(API + path);
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || body.message || `HTTP ${r.status}`);
+      return body;
+    }
+
+    function restoreLimit(selectEl, storageKey) {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved && Array.from(selectEl.options).some((opt) => opt.value === saved)) {
+        selectEl.value = saved;
+      }
+    }
+
+    function getSensorLimit() {
+      return Number(sensorLimitEl.value) || 10;
+    }
+
+    function getHistoryLimit() {
+      return Number(historyLimitEl.value) || 10;
+    }
+
+    function updateEndpointLabels() {
+      sensorEndpointEl.textContent = `GET /api/sensors?limit=${getSensorLimit()}`;
+      historyEndpointEl.textContent = `GET /api/history?limit=${getHistoryLimit()}`;
+    }
+
+    function loadSensors() {
+      const limit = getSensorLimit();
+      updateEndpointLabels();
+      return get(`/sensors?limit=${limit}`).then((r) => {
+        document.getElementById('sensor-rows').innerHTML = r.data.map((d) =>
+          `<tr><td>${esc(d.type)}</td><td>${esc(d.value)} ${esc(d.unit)}</td><td>${esc(d.time)}</td></tr>`
+        ).join('') || '<tr><td colspan="3">Chưa có dữ liệu</td></tr>';
+      });
+    }
+
+    function loadHistory() {
+      const limit = getHistoryLimit();
+      updateEndpointLabels();
+      return get(`/history?limit=${limit}`).then((r) => {
+        document.getElementById('history-rows').innerHTML = r.data.map((d) =>
+          `<tr><td>${esc(d.device)}</td><td>${esc(d.action)}</td><td>${esc(d.status)}</td><td>${esc(d.time)}</td></tr>`
+        ).join('') || '<tr><td colspan="4">Chưa có lịch sử</td></tr>';
+      });
+    }
+
+    async function refreshAll() {
+      if (sessionStorage.getItem(AUTH_KEY) !== '1') return;
+      document.getElementById('updated').textContent = 'Đang cập nhật...';
+      const jobs = [
+        get('/health').then((s) => {
+          [['esp', s.sensorOnline], ['mqtt', s.mqttConnected], ['db', s.ok]].forEach(([k, v]) => {
+            document.getElementById(`${k}-state`).textContent = v ? 'Online' : 'Offline';
+            document.getElementById(`${k}-dot`).className = `dot ${v ? 'ok' : 'bad'}`;
+          });
+          document.getElementById('last-seen').textContent = s.lastSensorAt
+            ? `Heartbeat gần nhất: ${s.lastSensorAt}`
+            : 'Chưa nhận heartbeat';
+        }),
+        get('/sensors/latest').then((d) => {
+          for (const k of ['temp', 'hum', 'light', 'soil']) {
+            document.getElementById(k).textContent = d[k];
+          }
+          document.getElementById('sample-time').textContent = d.time;
+        }),
+        get('/devices').then((rows) => {
+          document.getElementById('devices').innerHTML = rows.map((d) =>
+            `<div class="device"><div><strong>${esc(d.name)}</strong><div class="muted">Trạng thái: ${esc(d.state)}</div></div><div class="device-actions"><button class="on" data-device="${d.id}" data-on="true" ${d.on ? 'disabled' : ''}>Bật</button><button class="off" data-device="${d.id}" data-on="false" ${!d.on ? 'disabled' : ''}>Tắt</button></div></div>`
+          ).join('') || '<div class="muted">Chưa có thiết bị LED.</div>';
+        }),
+        loadSensors(),
+        loadHistory()
+      ];
+      const results = await Promise.allSettled(jobs);
+      results.forEach((r, i) => {
+        if (r.status === 'rejected') log(`API ${i + 1}: ${r.reason.message}`);
+      });
+      document.getElementById('updated').textContent = `Cập nhật lúc ${new Date().toLocaleTimeString()}`;
+    }
+
+    function startConsole() {
+      authGate.hidden = true;
+      consoleApp.hidden = false;
+      restoreLimit(sensorLimitEl, SENSOR_LIMIT_KEY);
+      restoreLimit(historyLimitEl, HISTORY_LIMIT_KEY);
+      updateEndpointLabels();
+      refreshAll();
+      if (!pollTimer) {
+        pollTimer = setInterval(refreshAll, 5000);
+      }
+    }
+
+    function lockConsole() {
+      sessionStorage.removeItem(AUTH_KEY);
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      consoleApp.hidden = true;
+      authGate.hidden = false;
+      authPassword.value = '';
+      authError.textContent = '';
+      authPassword.focus();
+    }
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authError.textContent = '';
+      authSubmit.disabled = true;
+      try {
+        const res = await fetch(`${API}/console/auth`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: authPassword.value })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(body.error || body.message || `HTTP ${res.status}`);
+        }
+        sessionStorage.setItem(AUTH_KEY, '1');
+        authPassword.value = '';
+        startConsole();
+      } catch (err) {
+        authError.textContent = err.message || 'Không xác thực được mật khẩu';
+        authPassword.select();
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
+
+    authPassword.addEventListener('input', () => {
+      authError.textContent = '';
+    });
+
+    sensorLimitEl.addEventListener('change', async () => {
+      sessionStorage.setItem(SENSOR_LIMIT_KEY, sensorLimitEl.value);
+      try {
+        await loadSensors();
+        log(`GET /api/sensors?limit=${getSensorLimit()}`);
+      } catch (err) {
+        log(`Không tải được dữ liệu cảm biến: ${err.message}`);
+      }
+    });
+
+    historyLimitEl.addEventListener('change', async () => {
+      sessionStorage.setItem(HISTORY_LIMIT_KEY, historyLimitEl.value);
+      try {
+        await loadHistory();
+        log(`GET /api/history?limit=${getHistoryLimit()}`);
+      } catch (err) {
+        log(`Không tải được lịch sử điều khiển: ${err.message}`);
+      }
+    });
+
+    document.getElementById('devices').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-device]');
+      if (!b) return;
+      const id = b.dataset.device;
+      const on = b.dataset.on === 'true';
+      b.disabled = true;
+      try {
+        const r = await fetch(`${API}/devices/${id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ on })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        log(`POST /api/devices/${id} → ${d.status} (${d.state})`);
+        await refreshAll();
+      } catch (err) {
+        log(`Không điều khiển được LED${id}: ${err.message}`);
+        await refreshAll();
+      }
+    });
+
+    document.getElementById('refresh').addEventListener('click', refreshAll);
+    document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', refreshAll));
+    document.getElementById('lock-btn').addEventListener('click', lockConsole);
+
+    if (sessionStorage.getItem(AUTH_KEY) === '1') {
+      startConsole();
+    }
+  </script>
+</body>
+</html>
